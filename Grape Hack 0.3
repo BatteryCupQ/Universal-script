@@ -1,0 +1,600 @@
+-- GRAPE HACK
+-- ESP + AIMBOT
+-- PART 1/4 — GUI / MENU
+
+local Players = game:GetService("Players")
+local UIS = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+
+local LocalPlayer = Players.LocalPlayer
+local Camera = workspace.CurrentCamera
+
+local Settings = {
+    ESP = false,
+    Box = false,
+    Health = false,
+    Name = false,
+    Distance = false,
+    Line = false,
+
+    Aimbot = false,
+    ShowFOV = true,
+    TeamCheck = false,
+    VisibleCheck = true,
+    HoldMode = false,
+
+    AimFOV = 220,
+    Smoothness = 0.18,
+    TargetPart = "Head",
+
+    Color = Color3.fromRGB(170,80,255)
+}
+
+local Gui = Instance.new("ScreenGui")
+Gui.Name = "GrapeHack"
+Gui.ResetOnSpawn = false
+Gui.Parent = LocalPlayer:WaitForChild("PlayerGui")
+
+local Scale = Instance.new("UIScale")
+Scale.Scale = UIS.TouchEnabled and 0.72 or 0.9
+Scale.Parent = Gui
+
+local Main = Instance.new("Frame")
+Main.Size = UDim2.fromOffset(820,510)
+Main.Position = UDim2.new(0.5,-410,0.5,-255)
+Main.BackgroundColor3 = Color3.fromRGB(12,10,17)
+Main.BorderSizePixel = 0
+Main.Parent = Gui
+
+Instance.new("UICorner",Main).CornerRadius = UDim.new(0,10)
+
+local Top = Instance.new("Frame")
+Top.Size = UDim2.new(1,0,0,48)
+Top.BackgroundColor3 = Color3.fromRGB(22,17,30)
+Top.BorderSizePixel = 0
+Top.Parent = Main
+
+local Title = Instance.new("TextLabel")
+Title.Size = UDim2.new(1,-100,1,0)
+Title.Position = UDim2.fromOffset(18,0)
+Title.BackgroundTransparency = 1
+Title.Text = "GRAPE HACK"
+Title.TextColor3 = Color3.fromRGB(190,100,255)
+Title.Font = Enum.Font.GothamBold
+Title.TextSize = 20
+Title.TextXAlignment = Enum.TextXAlignment.Left
+Title.Parent = Top
+
+local Close = Instance.new("TextButton")
+Close.Size = UDim2.fromOffset(42,32)
+Close.Position = UDim2.new(1,-48,0,8)
+Close.BackgroundColor3 = Color3.fromRGB(35,25,45)
+Close.Text = "×"
+Close.TextColor3 = Color3.new(1,1,1)
+Close.TextSize = 22
+Close.Font = Enum.Font.GothamBold
+Close.Parent = Top
+Instance.new("UICorner",Close).CornerRadius = UDim.new(0,7)
+
+local Collapse = Instance.new("TextButton")
+Collapse.Size = UDim2.fromOffset(42,32)
+Collapse.Position = UDim2.new(1,-96,0,8)
+Collapse.BackgroundColor3 = Color3.fromRGB(35,25,45)
+Collapse.Text = "—"
+Collapse.TextColor3 = Color3.new(1,1,1)
+Collapse.TextSize = 20
+Collapse.Font = Enum.Font.GothamBold
+Collapse.Parent = Top
+Instance.new("UICorner",Collapse).CornerRadius = UDim.new(0,7)
+
+local Sidebar = Instance.new("Frame")
+Sidebar.Size = UDim2.fromOffset(165,462)
+Sidebar.Position = UDim2.fromOffset(0,48)
+Sidebar.BackgroundColor3 = Color3.fromRGB(16,13,22)
+Sidebar.BorderSizePixel = 0
+Sidebar.Parent = Main
+
+local Content = Instance.new("Frame")
+Content.Size = UDim2.new(1,-165,1,-48)
+Content.Position = UDim2.fromOffset(165,48)
+Content.BackgroundTransparency = 1
+Content.Parent = Main
+
+local ESPPanel = Instance.new("ScrollingFrame")
+ESPPanel.Size = UDim2.new(1,-30,1,-30)
+ESPPanel.Position = UDim2.fromOffset(15,15)
+ESPPanel.BackgroundTransparency = 1
+ESPPanel.BorderSizePixel = 0
+ESPPanel.ScrollBarThickness = 3
+ESPPanel.CanvasSize = UDim2.new()
+ESPPanel.Parent = Content
+
+local AimPanel = ESPPanel:Clone()
+AimPanel.Parent = Content
+AimPanel.Visible = false
+
+local ESPLayout = Instance.new("UIListLayout")
+ESPLayout.Padding = UDim.new(0,8)
+ESPLayout.Parent = ESPPanel
+
+local AimLayout = Instance.new("UIListLayout")
+AimLayout.Padding = UDim.new(0,8)
+AimLayout.Parent = AimPanel
+
+local function Button(text,parent)
+    local b = Instance.new("TextButton")
+    b.Size = UDim2.new(1,-20,0,42)
+    b.BackgroundColor3 = Color3.fromRGB(27,22,35)
+    b.Text = text
+    b.TextColor3 = Color3.fromRGB(220,215,225)
+    b.Font = Enum.Font.GothamMedium
+    b.TextSize = 14
+    b.TextXAlignment = Enum.TextXAlignment.Left
+    b.AutoButtonColor = false
+    b.Parent = parent
+
+    local pad = Instance.new("UIPadding")
+    pad.PaddingLeft = UDim.new(0,14)
+    pad.Parent = b
+
+    Instance.new("UICorner",b).CornerRadius = UDim.new(0,7)
+    return b
+end
+
+local ESPTab = Button("ESP",Sidebar)
+ESPTab.Position = UDim2.fromOffset(10,15)
+ESPTab.Size = UDim2.new(1,-20,0,45)
+
+local AIMTab = Button("AIMBOT",Sidebar)
+AIMTab.Position = UDim2.fromOffset(10,68)
+AIMTab.Size = UDim2.new(1,-20,0,45)
+
+local dragging = false
+local dragStart
+local startPos
+
+Top.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1
+    or input.UserInputType == Enum.UserInputType.Touch then
+        dragging = true
+        dragStart = input.Position
+        startPos = Main.Position
+    end
+end)
+
+UIS.InputChanged:Connect(function(input)
+    if dragging and (
+        input.UserInputType == Enum.UserInputType.MouseMovement
+        or input.UserInputType == Enum.UserInputType.Touch
+    ) then
+        local delta = input.Position - dragStart
+        Main.Position = UDim2.new(
+            startPos.X.Scale,
+            startPos.X.Offset + delta.X,
+            startPos.Y.Scale,
+            startPos.Y.Offset + delta.Y
+        )
+    end
+end)
+
+UIS.InputEnded:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1
+    or input.UserInputType == Enum.UserInputType.Touch then
+        dragging = false
+    end
+end)
+
+Close.MouseButton1Click:Connect(function()
+    Gui:Destroy()
+end)
+
+local collapsed = false
+
+Collapse.MouseButton1Click:Connect(function()
+    collapsed = not collapsed
+    Sidebar.Visible = not collapsed
+    Content.Visible = not collapsed
+
+    if collapsed then
+        Main.Size = UDim2.fromOffset(820,48)
+        Collapse.Text = "+"
+    else
+        Main.Size = UDim2.fromOffset(820,510)
+        Collapse.Text = "—"
+    end
+end)
+
+ESPTab.MouseButton1Click:Connect(function()
+    ESPPanel.Visible = true
+    AimPanel.Visible = false
+end)
+
+AIMTab.MouseButton1Click:Connect(function()
+    ESPPanel.Visible = false
+    AimPanel.Visible = true
+end)
+
+-- ESP SETTINGS
+
+local function Toggle(text,key,parent)
+    local b = Button(text,parent)
+
+    local function Update()
+        b.Text = text.."    ["..(Settings[key] and "ON" or "OFF").."]"
+        b.BackgroundColor3 = Settings[key]
+            and Color3.fromRGB(55,30,70)
+            or Color3.fromRGB(27,22,35)
+    end
+
+    b.MouseButton1Click:Connect(function()
+        Settings[key] = not Settings[key]
+        Update()
+    end)
+
+    Update()
+    return b
+end
+
+local ESPTitle = Instance.new("TextLabel")
+ESPTitle.Size = UDim2.new(1,-20,0,35)
+ESPTitle.BackgroundTransparency = 1
+ESPTitle.Text = "PLAYER ESP"
+ESPTitle.TextColor3 = Color3.fromRGB(190,100,255)
+ESPTitle.Font = Enum.Font.GothamBold
+ESPTitle.TextSize = 18
+ESPTitle.TextXAlignment = Enum.TextXAlignment.Left
+ESPTitle.Parent = ESPPanel
+
+Toggle("Enable ESP","ESP",ESPPanel)
+Toggle("Box","Box",ESPPanel)
+Toggle("Health Bar","Health",ESPPanel)
+Toggle("Nickname","Name",ESPPanel)
+Toggle("Distance","Distance",ESPPanel)
+Toggle("Line","Line",ESPPanel)
+
+local ColorButton = Button("ESP Color",ESPPanel)
+
+ColorButton.MouseButton1Click:Connect(function()
+    local picker = ESPPanel:FindFirstChild("ColorPicker")
+    if picker then
+        picker:Destroy()
+        return
+    end
+
+    picker = Instance.new("Frame")
+    picker.Name = "ColorPicker"
+    picker.Size = UDim2.new(1,-20,0,220)
+    picker.BackgroundColor3 = Color3.fromRGB(20,16,26)
+    picker.Parent = ESPPanel
+    Instance.new("UICorner",picker).CornerRadius = UDim.new(0,8)
+
+    local Gradient = Instance.new("Frame")
+    Gradient.Size = UDim2.new(1,-30,0,160)
+    Gradient.Position = UDim2.fromOffset(15,15)
+    Gradient.BackgroundColor3 = Settings.Color
+    Gradient.Parent = picker
+
+    local Sat = Instance.new("UIGradient")
+    Sat.Color = ColorSequence.new(
+        Color3.new(1,1,1),
+        Settings.Color
+    )
+    Sat.Transparency = NumberSequence.new(0,0)
+    Sat.Parent = Gradient
+
+    local Value = Instance.new("UIGradient")
+    Value.Rotation = 90
+    Value.Color = ColorSequence.new(
+        Color3.new(0,0,0),
+        Color3.new(1,1,1)
+    )
+    Value.Transparency = NumberSequence.new(0.15,0.15)
+    Value.Parent = Gradient
+
+    local Hue = Instance.new("TextButton")
+    Hue.Size = UDim2.new(1,-30,0,20)
+    Hue.Position = UDim2.fromOffset(15,185)
+    Hue.Text = ""
+    Hue.AutoButtonColor = false
+    Hue.Parent = picker
+
+    local HGrad = Instance.new("UIGradient")
+    HGrad.Color = ColorSequence.new({
+        ColorSequenceKeypoint.new(0,Color3.fromHSV(0,1,1)),
+        ColorSequenceKeypoint.new(.16,Color3.fromHSV(.16,1,1)),
+        ColorSequenceKeypoint.new(.33,Color3.fromHSV(.33,1,1)),
+        ColorSequenceKeypoint.new(.5,Color3.fromHSV(.5,1,1)),
+        ColorSequenceKeypoint.new(.66,Color3.fromHSV(.66,1,1)),
+        ColorSequenceKeypoint.new(.83,Color3.fromHSV(.83,1,1)),
+        ColorSequenceKeypoint.new(1,Color3.fromHSV(1,1,1))
+    })
+    HGrad.Parent = Hue
+
+    local function Pick(input)
+        local p = math.clamp(
+            (input.Position.X-Hue.AbsolutePosition.X)/Hue.AbsoluteSize.X,
+            0,1
+        )
+
+        local _,s,v = Color3.toHSV(Settings.Color)
+        Settings.Color = Color3.fromHSV(p,s,v)
+        Gradient.BackgroundColor3 = Settings.Color
+        Sat.Color = ColorSequence.new(
+            Color3.new(1,1,1),
+            Settings.Color
+        )
+    end
+
+    Hue.MouseButton1Down:Connect(Pick)
+end)
+
+-- AIMBOT SETTINGS
+
+local AimTitle = Instance.new("TextLabel")
+AimTitle.Size = UDim2.new(1,-20,0,35)
+AimTitle.BackgroundTransparency = 1
+AimTitle.Text = "AIMBOT"
+AimTitle.TextColor3 = Color3.fromRGB(190,100,255)
+AimTitle.Font = Enum.Font.GothamBold
+AimTitle.TextSize = 18
+AimTitle.TextXAlignment = Enum.TextXAlignment.Left
+AimTitle.Parent = AimPanel
+
+Toggle("Enable Aimbot","Aimbot",AimPanel)
+Toggle("FOV Circle","ShowFOV",AimPanel)
+Toggle("Team Check","TeamCheck",AimPanel)
+Toggle("Visible Check","VisibleCheck",AimPanel)
+Toggle("Hold Mode","HoldMode",AimPanel)
+
+local FOVButton = Button("Aim FOV: "..Settings.AimFOV,AimPanel)
+
+FOVButton.MouseButton1Click:Connect(function()
+    Settings.AimFOV += 25
+
+    if Settings.AimFOV > 500 then
+        Settings.AimFOV = 50
+    end
+
+    FOVButton.Text = "Aim FOV: "..Settings.AimFOV
+end)
+
+local SmoothButton = Button(
+    "Smoothness: "..string.format("%.2f",Settings.Smoothness),
+    AimPanel
+)
+
+SmoothButton.MouseButton1Click:Connect(function()
+    Settings.Smoothness += 0.05
+
+    if Settings.Smoothness > 0.5 then
+        Settings.Smoothness = 0.05
+    end
+
+    SmoothButton.Text =
+        "Smoothness: "..string.format("%.2f",Settings.Smoothness)
+end)
+
+local PartButton = Button(
+    "Target Part: "..Settings.TargetPart,
+    AimPanel
+)
+
+PartButton.MouseButton1Click:Connect(function()
+    if Settings.TargetPart == "Head" then
+        Settings.TargetPart = "HumanoidRootPart"
+    else
+        Settings.TargetPart = "Head"
+    end
+
+    PartButton.Text = "Target Part: "..Settings.TargetPart
+end)
+
+local ModeInfo = Instance.new("TextLabel")
+ModeInfo.Size = UDim2.new(1,-20,0,60)
+ModeInfo.BackgroundTransparency = 1
+ModeInfo.Text =
+    "Aimbot settings are controlled here.\n"..
+    "FOV / Smoothness / Target Part"
+ModeInfo.TextColor3 = Color3.fromRGB(130,125,140)
+ModeInfo.Font = Enum.Font.Gotham
+ModeInfo.TextSize = 13
+ModeInfo.TextWrapped = true
+ModeInfo.TextXAlignment = Enum.TextXAlignment.Left
+ModeInfo.Parent = AimPanel
+
+local FOV = Instance.new("Frame")
+FOV.Name = "AimbotFOV"
+FOV.AnchorPoint = Vector2.new(.5,.5)
+FOV.Position = UDim2.fromScale(.5,.5)
+FOV.Size = UDim2.fromOffset(Settings.AimFOV*2,Settings.AimFOV*2)
+FOV.BackgroundTransparency = 1
+FOV.Visible = false
+FOV.Parent = Gui
+
+local Stroke = Instance.new("UIStroke")
+Stroke.Color = Settings.Color
+Stroke.Thickness = 1.5
+Stroke.Transparency = .25
+Stroke.Parent = FOV
+
+Instance.new("UICorner",FOV).CornerRadius = UDim.new(1,0)
+
+local AIMButton = Instance.new("TextButton")
+AIMButton.Size = UDim2.fromOffset(80,80)
+AIMButton.Position = UDim2.new(1,-100,1,-100)
+AIMButton.BackgroundColor3 = Color3.fromRGB(35,22,45)
+AIMButton.Text = "AIM"
+AIMButton.TextColor3 = Color3.new(1,1,1)
+AIMButton.Font = Enum.Font.GothamBold
+AIMButton.TextSize = 16
+AIMButton.Visible = false
+AIMButton.Parent = Gui
+
+Instance.new("UICorner",AIMButton).CornerRadius = UDim.new(1,0)
+
+local AimHolding = false
+local AimToggle = false
+
+AIMButton.MouseButton1Down:Connect(function()
+    if Settings.HoldMode then
+        AimHolding = true
+    else
+        AimToggle = not AimToggle
+    end
+end)
+
+AIMButton.MouseButton1Up:Connect(function()
+    AimHolding = false
+end)
+
+-- AIMBOT ENGINE + MOBILE
+
+local function IsVisible(part,character)
+    if not Settings.VisibleCheck then
+        return true
+    end
+
+    local origin = Camera.CFrame.Position
+    local direction = part.Position-origin
+
+    local params = RaycastParams.new()
+    params.FilterType = Enum.RaycastFilterType.Exclude
+    params.FilterDescendantsInstances = {
+        LocalPlayer.Character,
+        character
+    }
+
+    local result = workspace:Raycast(origin,direction,params)
+
+    return result == nil
+end
+
+local function ValidTarget(player)
+    if player == LocalPlayer then
+        return false
+    end
+
+    if Settings.TeamCheck and player.Team == LocalPlayer.Team then
+        return false
+    end
+
+    local char = player.Character
+    if not char then
+        return false
+    end
+
+    local hum = char:FindFirstChildOfClass("Humanoid")
+    local part = char:FindFirstChild(Settings.TargetPart)
+
+    if not hum or hum.Health <= 0 or not part then
+        return false
+    end
+
+    if not IsVisible(part,char) then
+        return false
+    end
+
+    return true,part
+end
+
+local function GetTarget()
+    local best = nil
+    local bestDistance = Settings.AimFOV
+
+    local center = Vector2.new(
+        Camera.ViewportSize.X/2,
+        Camera.ViewportSize.Y/2
+    )
+
+    for _,player in ipairs(Players:GetPlayers()) do
+        local valid,part = ValidTarget(player)
+
+        if valid then
+            local screen,visible =
+                Camera:WorldToViewportPoint(part.Position)
+
+            if visible then
+                local distance = (
+                    Vector2.new(screen.X,screen.Y)-center
+                ).Magnitude
+
+                if distance < bestDistance then
+                    bestDistance = distance
+                    best = part
+                end
+            end
+        end
+    end
+
+    return best
+end
+
+RunService.RenderStepped:Connect(function()
+    Camera = workspace.CurrentCamera
+
+    FOV.Size = UDim2.fromOffset(
+        Settings.AimFOV*2,
+        Settings.AimFOV*2
+    )
+
+    FOV.Visible =
+        Settings.Aimbot
+        and Settings.ShowFOV
+
+    AIMButton.Visible = Settings.Aimbot
+
+    Stroke.Color = Settings.Color
+
+    if not Settings.Aimbot then
+        return
+    end
+
+    local active
+
+    if Settings.HoldMode then
+        active = AimHolding
+    else
+        active = AimToggle
+    end
+
+    if not active then
+        return
+    end
+
+    local target = GetTarget()
+
+    if target then
+        local cameraPos = Camera.CFrame.Position
+        local desired = CFrame.lookAt(
+            cameraPos,
+            target.Position
+        )
+
+        Camera.CFrame =
+            Camera.CFrame:Lerp(
+                desired,
+                Settings.Smoothness
+            )
+    end
+end)
+
+-- RightShift: показать/скрыть меню
+UIS.InputBegan:Connect(function(input,gp)
+    if gp then return end
+
+    if input.KeyCode == Enum.KeyCode.RightShift then
+        Main.Visible = not Main.Visible
+    end
+end)
+
+-- если выключили Aimbot — сбросить режим
+task.spawn(function()
+    while Gui.Parent do
+        task.wait(.2)
+
+        if not Settings.Aimbot then
+            AimToggle = false
+            AimHolding = false
+        end
+    end
+end)
